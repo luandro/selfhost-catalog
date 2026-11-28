@@ -27,6 +27,23 @@ import urllib.request
 from pathlib import Path
 
 CATALOG = Path(__file__).resolve().parent.parent / "data" / "catalog.min.json"
+CATALOG_URL = "https://raw.githubusercontent.com/luandro/selfhost-catalog/main/data/catalog.min.json"
+
+
+def _update() -> int:
+    """Refresh the local catalog from GitHub raw (the Action rebuilds it daily)."""
+    import urllib.request
+    try:
+        req = urllib.request.Request(CATALOG_URL, headers={"User-Agent": "selfhost-install"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            data = r.read()
+        CATALOG.parent.mkdir(parents=True, exist_ok=True)
+        CATALOG.write_bytes(data)
+        print(f"updated {CATALOG} ({len(data)} bytes)")
+        return 0
+    except Exception as e:
+        print(f"update failed ({e}); using cached catalog")
+        return 1
 
 
 def _load(slug: str) -> dict | None:
@@ -142,7 +159,10 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=None)
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--term", default="")
+    ap.add_argument("--update", action="store_true", help="refresh catalog from GitHub")
     args = ap.parse_args()
+    if args.update:
+        return _update()
     if args.list or not args.slug:
         return list_services(args.term)
     return install(args.slug, args.port)
