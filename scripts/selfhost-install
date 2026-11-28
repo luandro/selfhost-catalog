@@ -153,6 +153,27 @@ def list_services(term: str = "") -> int:
     return 0
 
 
+def recommend(use_case: str = "") -> int:
+    """Print the curated recommendation(s) for a use-case (e.g. photos, media).
+
+    With no arg, list the available use-cases. With a use-case, print the ranked
+    picks (first = default) with a one-line PT reason, so the agent can recommend
+    ONE service confidently instead of guessing."""
+    data = json.loads(CATALOG.read_text())
+    recs = data.get("recommendations", {})
+    if not use_case:
+        print("use-cases:", ", ".join(recs.keys()))
+        return 0
+    picks = recs.get(use_case.lower())
+    if not picks:
+        print(f"no curated pick for '{use_case}'; try --recommend (no arg) to list use-cases")
+        return 2
+    for i, p in enumerate(picks):
+        mark = "RECOMMENDED" if i == 0 else "alt"
+        print(f"{mark}: {p['slug']} — {p.get('why','')}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("slug", nargs="?")
@@ -160,9 +181,13 @@ def main() -> int:
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--term", default="")
     ap.add_argument("--update", action="store_true", help="refresh catalog from GitHub")
+    ap.add_argument("--recommend", nargs="?", const="", default=None,
+                    help="curated pick for a use-case (photos/media/files/...); no arg lists use-cases")
     args = ap.parse_args()
     if args.update:
         return _update()
+    if args.recommend is not None:
+        return recommend(args.recommend)
     if args.list or not args.slug:
         return list_services(args.term)
     return install(args.slug, args.port)

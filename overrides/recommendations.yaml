@@ -1,0 +1,51 @@
+# Curated recommendations: use-case -> ranked self-hosted picks.
+# The build joins this into the catalog as a top-level `recommendations` map so the
+# agent (and `selfhost-install --list --recommend <use-case>`) can give ONE confident
+# pick instead of guessing. Order matters: first = the default recommendation.
+#
+# Schema:
+#   <use-case>:
+#     - slug: <must match a verified recipe slug in overrides.yaml>
+#       why: "<one-line PT reason>"
+#
+# Only list slugs that have a VERIFIED recipe (install: recipe). Keep it short and opinionated.
+
+photos:
+  - slug: immich
+    why: "Backup de fotos e vídeos com IA (reconhecimento facial, mapas, app mobile). Melhor opção geral."
+  - slug: photoprism
+    why: "Alternativa com busca por IA e reconhecimento facial; interface mais simples."
+
+media:
+  - slug: jellyfin
+    why: "Servidor de mídia (filmes e séries) com transcodificação; apps para TV e celular."
+
+files:
+  - slug: nextcloud
+    why: "Nuvem pessoal completa (arquivos, contatos, calendário)."
+  - slug: filebrowser
+    why: "Gerenciador de arquivos web leve, se não precisa de nuvem completa."
+
+dashboard:
+  - slug: homepage
+    why: "Dashboard com atalhos e status dos serviços; auto-configurável."
+  - slug: heimdall
+    why: "Página inicial de abas para seus apps."
+  - slug: dashy
+    why: "Dashboard customizável via YAML."
+
+monitoring:
+  - slug: netdata
+    why: "Monitoramento em tempo real de CPU/RAM/disco/rede com dashboards prontos."
+  - slug: uptime-kuma
+    why: "Monitoramento de uptime com alertas (mais simples que netdata)."
+  - slug: grafana
+    why: "Dashboards e visualização de métricas (com Prometheus)."
+
+passwords:
+  - slug: vaultwarden
+    why: "Gerenciador de senhas compatível com Bitwarden."
+
+notes:
+  - slug: hedgedoc
+    why: "Editor Markdown colaborativo."

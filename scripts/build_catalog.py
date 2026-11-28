@@ -69,6 +69,16 @@ def _load_overrides() -> dict:
         return {}
 
 
+def _load_recommendations() -> dict:
+    """Curated use-case -> ranked picks. Validated against verified recipes in build()."""
+    p = HERE / "overrides" / "recommendations.yaml"
+    try:
+        import yaml
+        return yaml.safe_load(p.read_text()) or {}
+    except Exception:
+        return {}
+
+
 def _slug(name: str) -> str:
     s = "".join(c if c.isalnum() else "-" for c in name.lower()).strip("-")
     while "--" in s:
@@ -123,7 +133,18 @@ def build() -> dict:
             item["install"] = "recipe" if (ov.get("image") or ov.get("compose")) else "manual"
             item["verified"] = True
             catalog.append(item)
-    return {"version": 1, "count": len(catalog), "entries": catalog}
+    # Curated recommendations: keep only picks that resolve to a VERIFIED recipe.
+    verified_slugs = {i["slug"] for i in catalog if i.get("verified") and i.get("install") == "recipe"}
+    recs_raw = _load_recommendations()
+    recommendations = {}
+    for use_case, picks in recs_raw.items():
+        if not isinstance(picks, list):
+            continue
+        kept = [p for p in picks if isinstance(p, dict) and p.get("slug") in verified_slugs]
+        if kept:
+            recommendations[use_case] = kept
+    return {"version": 1, "count": len(catalog), "entries": catalog,
+            "recommendations": recommendations}
 
 
 def _minify(full: dict) -> dict:
@@ -132,7 +153,10 @@ def _minify(full: dict) -> dict:
     out = []
     for e in full["entries"]:
         out.append({k: e[k] for k in keep if k in e and e[k] not in (None, [], "")})
-    return {"version": 1, "count": len(out), "entries": out}
+    mini = {"version": 1, "count": len(out), "entries": out}
+    if full.get("recommendations"):
+        mini["recommendations"] = full["recommendations"]
+    return mini
 
 
 def main() -> int:

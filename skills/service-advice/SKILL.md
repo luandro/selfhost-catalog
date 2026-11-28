@@ -7,19 +7,20 @@ description: Recomendação de serviço self-hosted. Use quando o usuário pergu
 
 Terse, PT-BR. Instalar é outro skill (`selfhost-install`); aqui você só recomenda.
 
-## 1. Buscar no catálogo (um termo por chamada)
+## 1. Buscar a recomendação curada (um caso de uso por chamada)
+```sh
+selfhost-install --recommend photos     # ou: media, files, dashboard, monitoring, passwords
+```
+A primeira linha (`RECOMMENDED:`) é a escolha padrão — use ela. As linhas `alt:` são alternativas.
+Sem caso de uso curado, liste os disponíveis: `selfhost-install --recommend`.
+
+## 2. Fallback (sem recomendação curada)
 ```sh
 selfhost-install --list --term <media|photos|files|dashboard|monitoring>
 ```
-Sem bom resultado, use `--list` sem filtro.
-
-## 2. Detalhar
-Se precisar da descrição das linhas que casam, leia `data/catalog.min.json`
-(campo `entries`) no repo `selfhost-catalog`.
+Sem bom resultado, use `--list` sem filtro. Se precisar da descrição das linhas, leia
+`data/catalog.min.json` (campo `entries`) no repo `selfhost-catalog`.
 
 ## 3. Responder
-Retorne UMA recomendação + motivo curto + disponibilidade de receita:
-- receita verificada (verified recipe), ou
-- verify-guess (palpite não verificado).
-
-Tudo em PT-BR. Não instale nada.
+Retorne UMA recomendação (a `RECOMMENDED`) + o motivo curto (coluna `why`) em PT-BR.
+Não instale nada.
