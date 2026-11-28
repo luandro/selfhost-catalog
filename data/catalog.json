@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "count": 1301,
+  "count": 1303,
   "entries": [
     {
       "name": "n8n",
@@ -129,13 +129,18 @@
       "repository": "https://github.com/syncthing/syncthing",
       "reference": "syncthing",
       "tags": [
-        "tag-19"
+        "files",
+        "backup"
       ],
-      "image": "lscr.io/linuxserver/syncthing:latest",
-      "ports": null,
-      "install": "verify",
-      "notes": "Receita derivada (não verificada). Verifique o container; se falhar, instale manualmente.",
-      "verified": false
+      "image": "syncthing/syncthing:2.1.7",
+      "ports": "127.0.0.1:18104:8384",
+      "volumes": [
+        "syncthing-data:/var/syncthing"
+      ],
+      "health": "/rest/noauth/health",
+      "notes": "Sincronização de arquivos P2P entre dispositivos (sem nuvem).",
+      "install": "recipe",
+      "verified": true
     },
     {
       "name": "Netdata",
@@ -144,14 +149,19 @@
       "repository": "https://github.com/netdata/netdata",
       "reference": "netdata",
       "tags": [
-        "tag-29",
-        "tag-78"
+        "monitoring"
       ],
-      "image": "lscr.io/linuxserver/netdata:latest",
-      "ports": null,
-      "install": "verify",
-      "notes": "Receita derivada (não verificada). Verifique o container; se falhar, instale manualmente.",
-      "verified": false
+      "image": "netdata/netdata:v2.13.0",
+      "ports": "127.0.0.1:18108:19999",
+      "volumes": [
+        "netdata-config:/etc/netdata",
+        "netdata-lib:/var/lib/netdata",
+        "netdata-cache:/var/cache/netdata"
+      ],
+      "health": "/api/v1/info",
+      "notes": "Monitoramento em tempo real de CPU, memória, rede e serviços (métricas por segundo).",
+      "install": "recipe",
+      "verified": true
     },
     {
       "name": "Grafana",
@@ -1668,11 +1678,15 @@
       "tags": [
         "dashboard"
       ],
-      "image": "lscr.io/linuxserver/dashy:latest",
-      "ports": null,
-      "install": "verify",
-      "notes": "Receita derivada (não verificada). Verifique o container; se falhar, instale manualmente.",
-      "verified": false
+      "image": "lissy93/dashy:4.10.3",
+      "ports": "127.0.0.1:18107:8080",
+      "volumes": [
+        "dashy-data:/app/user-data"
+      ],
+      "health": "/",
+      "notes": "Dashboard caseiro personalizável (funciona a partir de volume vazio).",
+      "install": "recipe",
+      "verified": true
     },
     {
       "name": "1Panel",
@@ -1898,11 +1912,18 @@
       "tags": [
         "dashboard"
       ],
-      "image": "lscr.io/linuxserver/homepage:latest",
-      "ports": null,
-      "install": "verify",
-      "notes": "Receita derivada (não verificada). Verifique o container; se falhar, instale manualmente.",
-      "verified": false
+      "image": "ghcr.io/gethomepage/homepage:v2.8.0",
+      "ports": "127.0.0.1:18105:3000",
+      "env": [
+        "HOMEPAGE_ALLOWED_HOSTS=127.0.0.1:18105"
+      ],
+      "volumes": [
+        "homepage-config:/app/config"
+      ],
+      "health": "/",
+      "notes": "Dashboard inicial com atalhos e status dos seus serviços (auto-configurável).",
+      "install": "recipe",
+      "verified": true
     },
     {
       "name": "Vector",
@@ -3414,13 +3435,18 @@
       "repository": "https://github.com/drakkan/sftpgo",
       "reference": "sftpgo",
       "tags": [
-        "tag-19"
+        "files"
       ],
-      "image": "lscr.io/linuxserver/sftpgo:latest",
-      "ports": null,
-      "install": "verify",
-      "notes": "Receita derivada (não verificada). Verifique o container; se falhar, instale manualmente.",
-      "verified": false
+      "image": "drakkan/sftpgo:v2.7.6",
+      "ports": "127.0.0.1:18103:8080",
+      "volumes": [
+        "sftpgo-config:/var/lib/sftpgo",
+        "sftpgo-data:/srv/sftpgo"
+      ],
+      "health": "/",
+      "notes": "Servidor SFTP/FTP/WebDAV com painel web (finalize o setup em /web/admin/setup).",
+      "install": "recipe",
+      "verified": true
     },
     {
       "name": "EverShop",
@@ -5066,15 +5092,20 @@
       "repository": "https://github.com/sigoden/dufs",
       "reference": "dufs",
       "tags": [
-        "tag-18",
-        "tag-46",
-        "tag-86"
+        "files"
       ],
-      "image": "lscr.io/linuxserver/dufs:latest",
-      "ports": null,
-      "install": "verify",
-      "notes": "Receita derivada (não verificada). Verifique o container; se falhar, instale manualmente.",
-      "verified": false
+      "image": "sigoden/dufs:v0.47.0",
+      "ports": "127.0.0.1:18101:5000",
+      "env": [
+        "DUFS_SERVE_PATH=/data"
+      ],
+      "volumes": [
+        "dufs-data:/data"
+      ],
+      "health": "/",
+      "notes": "Servidor de arquivos leve (HTTP) somente leitura, ideal para compartilhar uma pasta.",
+      "install": "recipe",
+      "verified": true
     },
     {
       "name": "Standard Notes",
@@ -5754,11 +5785,20 @@
       "tags": [
         "dashboard"
       ],
-      "image": "lscr.io/linuxserver/heimdall:latest",
-      "ports": null,
-      "install": "verify",
-      "notes": "Receita derivada (não verificada). Verifique o container; se falhar, instale manualmente.",
-      "verified": false
+      "image": "lscr.io/linuxserver/heimdall:2.8.4",
+      "ports": "127.0.0.1:18106:80",
+      "env": [
+        "PUID=1000",
+        "PGID=1000",
+        "TZ=Etc/UTC"
+      ],
+      "volumes": [
+        "heimdall-config:/config"
+      ],
+      "health": "/",
+      "notes": "Dashboard de página inicial com links para seus aplicativos.",
+      "install": "recipe",
+      "verified": true
     },
     {
       "name": "OpenList",
@@ -20331,6 +20371,38 @@
         "/var/run/docker.sock:/var/run/docker.sock"
       ],
       "notes": "Atualiza containers automaticamente (rodar como one-shot).",
+      "install": "recipe",
+      "verified": true
+    },
+    {
+      "name": "blackbox-exporter",
+      "slug": "blackbox-exporter",
+      "description": "Exportador de métricas de sondagem (HTTP/TCP/ICMP) para o Prometheus (config embutida).",
+      "repository": "",
+      "reference": "",
+      "tags": [
+        "monitoring"
+      ],
+      "image": "quay.io/prometheus/blackbox-exporter:v0.29.1",
+      "ports": "127.0.0.1:18109:9115",
+      "health": "/metrics",
+      "notes": "Exportador de métricas de sondagem (HTTP/TCP/ICMP) para o Prometheus (config embutida).",
+      "install": "recipe",
+      "verified": true
+    },
+    {
+      "name": "pushgateway",
+      "slug": "pushgateway",
+      "description": "Gateway para receber métricas de jobs efêmeros e expô-las ao Prometheus.",
+      "repository": "",
+      "reference": "",
+      "tags": [
+        "monitoring"
+      ],
+      "image": "prom/pushgateway:v1.11.5",
+      "ports": "127.0.0.1:18110:9091",
+      "health": "/-/ready",
+      "notes": "Gateway para receber métricas de jobs efêmeros e expô-las ao Prometheus.",
       "install": "recipe",
       "verified": true
     }

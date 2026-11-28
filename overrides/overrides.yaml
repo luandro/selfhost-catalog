@@ -10,6 +10,7 @@
 #   env:         optional list of "KEY=value" (non-secret defaults only)
 #   volumes:     optional list of "name:/container/path"
 #   health:      optional URL path probed for 200 (default "/")
+#   tags:        optional list of human labels (files/dashboard/monitoring/...) for --list --term
 #   compose:     optional full compose YAML override (wins over image/ports for multi-container)
 #   notes:       one-line PT description override (optional)
 #
@@ -250,3 +251,79 @@ hedgedoc:
   volumes: ["hedgedoc:/hedgedoc/public/uploads"]
   health: "/"
   notes: "Editor Markdown colaborativo."
+
+# --- Files / dashboards / monitoring (verified 2026-11-28 on Docker 29.x) ---
+# Ports 18101-18110 on 127.0.0.1 only. Each was `docker run` + health-probed before admission.
+
+dufs:
+  image: sigoden/dufs:v0.47.0
+  ports: "127.0.0.1:18101:5000"
+  env: ["DUFS_SERVE_PATH=/data"]
+  volumes: ["dufs-data:/data"]
+  health: "/"
+  tags: ["files"]
+  notes: "Servidor de arquivos leve (HTTP) somente leitura, ideal para compartilhar uma pasta."
+
+sftpgo:
+  image: drakkan/sftpgo:v2.7.6
+  ports: "127.0.0.1:18103:8080"
+  volumes: ["sftpgo-config:/var/lib/sftpgo", "sftpgo-data:/srv/sftpgo"]
+  health: "/"
+  tags: ["files"]
+  notes: "Servidor SFTP/FTP/WebDAV com painel web (finalize o setup em /web/admin/setup)."
+
+syncthing:
+  image: syncthing/syncthing:2.1.7
+  ports: "127.0.0.1:18104:8384"
+  volumes: ["syncthing-data:/var/syncthing"]
+  health: "/rest/noauth/health"
+  tags: ["files", "backup"]
+  notes: "Sincronização de arquivos P2P entre dispositivos (sem nuvem)."
+
+homepage:
+  image: ghcr.io/gethomepage/homepage:v2.8.0
+  ports: "127.0.0.1:18105:3000"
+  env: ["HOMEPAGE_ALLOWED_HOSTS=127.0.0.1:18105"]
+  volumes: ["homepage-config:/app/config"]
+  health: "/"
+  tags: ["dashboard"]
+  notes: "Dashboard inicial com atalhos e status dos seus serviços (auto-configurável)."
+
+heimdall:
+  image: lscr.io/linuxserver/heimdall:2.8.4
+  ports: "127.0.0.1:18106:80"
+  env: ["PUID=1000", "PGID=1000", "TZ=Etc/UTC"]
+  volumes: ["heimdall-config:/config"]
+  health: "/"
+  tags: ["dashboard"]
+  notes: "Dashboard de página inicial com links para seus aplicativos."
+
+dashy:
+  image: lissy93/dashy:4.10.3
+  ports: "127.0.0.1:18107:8080"
+  volumes: ["dashy-data:/app/user-data"]
+  health: "/"
+  tags: ["dashboard"]
+  notes: "Dashboard caseiro personalizável (funciona a partir de volume vazio)."
+
+netdata:
+  image: netdata/netdata:v2.13.0
+  ports: "127.0.0.1:18108:19999"
+  volumes: ["netdata-config:/etc/netdata", "netdata-lib:/var/lib/netdata", "netdata-cache:/var/cache/netdata"]
+  health: "/api/v1/info"
+  tags: ["monitoring"]
+  notes: "Monitoramento em tempo real de CPU, memória, rede e serviços (métricas por segundo)."
+
+blackbox-exporter:
+  image: quay.io/prometheus/blackbox-exporter:v0.29.1
+  ports: "127.0.0.1:18109:9115"
+  health: "/metrics"
+  tags: ["monitoring"]
+  notes: "Exportador de métricas de sondagem (HTTP/TCP/ICMP) para o Prometheus (config embutida)."
+
+pushgateway:
+  image: prom/pushgateway:v1.11.5
+  ports: "127.0.0.1:18110:9091"
+  health: "/-/ready"
+  tags: ["monitoring"]
+  notes: "Gateway para receber métricas de jobs efêmeros e expô-las ao Prometheus."
