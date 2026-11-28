@@ -15,13 +15,22 @@ selfhost-install --list --term <word>     # e.g. --term media, photos, files, mo
 Pick a `slug` from the list (these have verified recipes). If nothing fits, the service may
 only have an unverified guess or no recipe — say so.
 
-## Install + verify (one call)
-```sh
-selfhost-install <slug>
-```
-Prints one line:
-`OK: <name> | container: <status> | http: <code> | url: <url>`
-Report that line to the user (in their language). Terse.
+## Install requires HUMAN APPROVAL (propose -> wait -> execute)
+Do NOT run the real install until the user says yes.
+1. PROPOSE (read-only, touches nothing):
+   ```sh
+   selfhost-install --plan <slug>
+   ```
+   Shows the image/compose, ports, volumes, health, and the side effect (removes an existing
+   same-name container first).
+2. Show the plan to the user in their language and ASK: "Posso instalar? Responda 'pode'/'sim'."
+   Then STOP and wait.
+3. ONLY after explicit approval, execute:
+   ```sh
+   selfhost-install <slug>
+   ```
+   Prints one line: `OK: <name> | container: <status> | http: <code> | url: <url>`.
+   Report that line. Terse.
 
 ## If it doesn't print OK
 - `MANUAL:` — no verified recipe; relay the repo URL and stop. Do not pretend success.

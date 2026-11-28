@@ -82,6 +82,52 @@ def _parse_ports(ports: str | None, default_container: int) -> tuple[int, int]:
     return _free_port(None), default_container
 
 
+def plan(slug: str, port_override: int | None) -> int:
+    """Read-only dry-run: show what WOULD be installed, without touching docker.
+
+    The agent runs this to PROPOSE an install, then waits for human approval before
+    running `selfhost-install <slug>` for real. No docker mutation here."""
+    e = _load(slug)
+    if not e:
+        print(f"ERROR: '{slug}' not in catalog. Try: selfhost-install --list --term <word>")
+        return 1
+    kind = e.get("install")
+    if kind == "manual" or (not e.get("image") and not e.get("compose")):
+        print(f"MANUAL: {e['name']} — no verified recipe. Repo: {e.get('repository','')}")
+        return 2
+    name = e["slug"]
+    print(f"PLANO DE INSTALAÇÃO (nada foi executado ainda):")
+    print(f"  serviço: {e['name']}  (slug: {name})")
+    if kind == "verify":
+        print(f"  ⚠ receita NÃO verificada (palpite de imagem {e.get('image')})")
+    if e.get("compose"):
+        print(f"  tipo: docker compose (multi-container)")
+        # show service + image lines from the compose, briefly
+        for ln in e["compose"].splitlines():
+            s = ln.strip()
+            if s.startswith("image:") or s.startswith("container_name:"):
+                print(f"    {s}")
+        if e.get("ports"):
+            print(f"  porta: {e['ports']}")
+    else:
+        host, cont = _parse_ports(e.get("ports"), 80)
+        if port_override:
+            host = port_override
+        print(f"  tipo: docker run")
+        print(f"  imagem: {e.get('image')}")
+        print(f"  porta: 127.0.0.1:{host}:{cont}")
+        for kv in e.get("env", []) or []:
+            print(f"  env: {kv}")
+        for vol in e.get("volumes", []) or []:
+            print(f"  volume: {vol}")
+    print(f"  health: {e.get('health','/')}")
+    if e.get("notes"):
+        print(f"  nota: {e['notes']}")
+    print(f"  efeito colateral: remove container existente '{name}' antes de subir.")
+    print(f"\nPara APROVAR e executar: selfhost-install {name}")
+    return 0
+
+
 def install(slug: str, port_override: int | None) -> int:
     e = _load(slug)
     if not e:
@@ -183,11 +229,15 @@ def main() -> int:
     ap.add_argument("--update", action="store_true", help="refresh catalog from GitHub")
     ap.add_argument("--recommend", nargs="?", const="", default=None,
                     help="curated pick for a use-case (photos/media/files/...); no arg lists use-cases")
+    ap.add_argument("--plan", action="store_true",
+                    help="read-only: show what WOULD be installed (propose); does not touch docker")
     args = ap.parse_args()
     if args.update:
         return _update()
     if args.recommend is not None:
         return recommend(args.recommend)
+    if args.plan and args.slug:
+        return plan(args.slug, args.port)
     if args.list or not args.slug:
         return list_services(args.term)
     return install(args.slug, args.port)
