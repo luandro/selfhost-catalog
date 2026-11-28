@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# Harvester review ledger contains raw (unredacted) user text — keep local.
+data/harvest_review_ledger.json

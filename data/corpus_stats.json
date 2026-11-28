@@ -1,0 +1,56 @@
+{
+  "advice": 1,
+  "by_intent": {
+    "advice": 1,
+    "install": 3,
+    "other": 32,
+    "write": 1
+  },
+  "by_lang": {
+    "en": 32,
+    "pt": 5
+  },
+  "install": 3,
+  "n": 37,
+  "other": 32,
+  "provenance": {
+    "classifier_revision": "w1-storage-status-2026-11-28",
+    "cutoff": "2026-11-28 07:14:39,059",
+    "eval_inventory_files": [
+      "/home/luandro/Dev/AI/local-hermes/eval/prompts.jsonl",
+      "/home/luandro/Dev/AI/local-hermes/eval/r15_cases.jsonl",
+      "/home/luandro/Dev/AI/local-hermes/eval/veto_cases.jsonl"
+    ],
+    "eval_inventory_hash": "ee4fa0ea211ec41651bc464635b08928f14bbb447d3d5001e7e7915fe131b430",
+    "generated_by": "scripts/harvest_traffic.py",
+    "input_hashes": {
+      "/home/luandro/.hermes/logs/agent.log": "760389866d4dcead9ec9a6680eb257f7b22a2605089e30152f0eff7270487a3e",
+      "/home/luandro/.hermes/logs/agent.log.1": "9b859d75f3571c883f2671e4cc13e58854b46de54beddde8b4c5c62afa06104f",
+      "/home/luandro/.hermes/logs/agent.log.2": "7e77c270be9b6d2bec6ec5de0ba1835ff5b9ac375d0f930150f8e312f069daf0",
+      "/home/luandro/.hermes/logs/agent.log.3": "4deaece70036784ad400c25f94af952d095975fd50f7e940aa8478a61e66582f",
+      "/home/luandro/.hermes/logs/gateway.log": "2b2538ecfc61fbb0b8d85c264ccd01b47d2df30b7271ddd5a3b98e9007b032cd",
+      "/home/luandro/.hermes/sessions/20260426_081207_faac40c1.jsonl": "6b32c81f56caf5808c329c42cdba9e94aeca403983c8a643b495889b5e38a085",
+      "/home/luandro/.hermes/sessions/20260426_082940_9343e62e.jsonl": "15b2aeca72f5f57e97e9108fee154ae00b5088bf5c4542279d24c23d26dc4aff",
+      "/home/luandro/.hermes/sessions/20260426_092937_973096ab.jsonl": "937b38931c91a26928daf3aebf023adfafc36a372a1642634721185a483e619e",
+      "/home/luandro/.hermes/sessions/20260426_125209_ee315740.jsonl": "96bfa9aa2164020972695425c0efce463d9eb6e2940103e0b57cefa35282319b",
+      "/home/luandro/.hermes/sessions/20260506_195635_77d3f46a.jsonl": "eefb36f503e559c124f1bb428c5b9581201afadfb725440ca260647fb5760c65",
+      "/home/luandro/.hermes/sessions/20260515_130906_a643dd63.jsonl": "9721577a6ad79fb63c1d760e0db5b699a3a2a73d583e33f904db7adfe6a2813a",
+      "/home/luandro/.hermes/sessions/20260517_132437_44615aa6.jsonl": "7c0209dd3f1442d9f56554ad2ccc9f57bc8487b9b76738baf2fe16d4fe3d5a8e",
+      "/home/luandro/.hermes/sessions/20261125_075442_6463ff74.jsonl": "3d9f858e3849707271554a39ca31e0b0d603599313657587df0532581b977349"
+    },
+    "review_ledger": "/home/luandro/Dev/selfhost-catalog/data/harvest_review_ledger.json",
+    "review_ledger_hash": "6c0dfbad4a3e0172172391807595a4af081ab73802b2e1c68e755d0ced428a9c"
+  },
+  "quarantined": {
+    "background_or_system": 2132,
+    "duplicate_turn": 0,
+    "empty_row": 3,
+    "eval_or_test": 122,
+    "gateway_metadata_only": 314,
+    "truncated_preview_unmatched": 37
+  },
+  "quarantined_total": 2608,
+  "safe_ratio": 0.0,
+  "safe_readonly": 0,
+  "write": 1
+}

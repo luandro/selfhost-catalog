@@ -39,5 +39,42 @@ sleep 3 && docker ps --filter name=<slug> --format '{{.Names}} {{.Status}}' \
 Daily via the GitHub Action, or `python3 scripts/build_catalog.py` locally. The catalog is
 versioned + checksummed; the agent can compare `sha256` to detect staleness.
 
+## Real traffic corpus (honest, not synthetic)
+`scripts/harvest_traffic.py` harvests **real** user traffic from the local Hermes install
+(`~/.hermes`) into a labelled corpus, so we can see the true safe/unsafe ratio and which
+services the user actually asks for — instead of guessing from a synthetic set.
+
+What it reads (active + rotated): `logs/agent.log*`, `logs/gateway.log*`,
+`sessions/*.jsonl`. It then:
+- **Drops** eval/test prompts (matched against the pinned `eval/prompts.jsonl` +
+  `eval/*cases*.jsonl` inventory and a built-in marker list), background/cron/system rows,
+  and gateway metadata-only rows (`msg_len=`, no text).
+- **Quarantines** 80-char truncated log previews (`msg='... '`) that have no full-text match
+  — a truncated preview is never counted as a distinct real request.
+- **Dedups by turn** (`session` + `timestamp` + normalized text), keeping genuine human
+  repeats as separate turns.
+- **Labels** each turn with the same W1 classifier the gate uses
+  (`readonly:<family>`), plus `install` / `write` / `advice` / `other`. Action-taking
+  (install/write) wins over read-only in mixed turns.
+
+Outputs (deterministic — identical inputs ⇒ identical SHA-256):
+- `data/corpus.jsonl` — one redacted row per admitted turn, sorted by timestamp+id.
+- `data/corpus_stats.json` — counts by intent/lang, the read-only vs install/write/advice/
+  other breakdown, quarantine counts by reason, and provenance (input hashes, cutoff,
+  classifier revision, eval-inventory hash, review-ledger hash).
+
+The corpus is **honest about small N**: most Hermes volume is repeated eval prompts and cron
+churn, so the real human-request count is small. We do not inflate it.
+
+```sh
+python3 scripts/harvest_traffic.py            # write data/corpus.jsonl + corpus_stats.json
+python3 scripts/harvest_traffic.py --review   # (re)build the operator review ledger
+python3 -m unittest discover -s scripts -p 'test_harvest_traffic.py'
+```
+
+Ambiguous / truncated turns are written to `data/harvest_review_ledger.json` (gitignored —
+it holds raw text). An operator can set each entry's `decision` to `admit` or `drop` and
+re-run to admit reviewed turns.
+
 ## License
 Metadata from selfh.st (CC-BY-4.0 class). Recipes are original. MIT.
