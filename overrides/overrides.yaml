@@ -47,6 +47,10 @@ immich:
       immich-redis:
         image: redis:7-alpine
         container_name: immich-redis
+    volumes:
+      immich-upload:
+      immich-model:
+      immich-pg:
   health: "/"
   notes: "Backup de fotos e vídeos com IA (reconhecimento facial, mapas)."
 
