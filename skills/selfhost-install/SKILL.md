@@ -1,6 +1,6 @@
 ---
 name: selfhost-install
-description: Install a self-hosted service from the catalog in one command. Use when the user asks to install/deploy a self-hosted service (photos, media, files, dashboard, monitoring, etc.) or asks "which service should I use for X".
+description: Install a self-hosted service from the catalog in one command. Use ONLY when the user asks to install/deploy a self-hosted service (photos, media, files, dashboard, monitoring, etc.). For "which service should I use for X" or recommendation requests, use the service-advice skill instead.
 ---
 
 # Self-hosted install (one command)
