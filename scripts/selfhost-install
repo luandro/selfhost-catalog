@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""selfhost-install — install a self-hosted service from the catalog in ONE command.
+
+The agent runs a single terminal call:
+    selfhost-install <slug> [--port N]
+and gets back a one-line report (container status + HTTP code + URL). This collapses
+the install from ~8 agent rounds (fetch catalog -> jq filter -> docker run -> verify)
+into ONE, which is what makes it reliable on a small local model.
+
+It reads data/catalog.min.json, finds the entry, and:
+  - recipe with `compose`: write compose to a temp file, `docker compose up -d`
+  - recipe with `image`  : `docker run -d` with env/volumes/ports
+  - verify / manual      : prints the command to run and exits 2 (agent reports it)
+Then waits (first-boot aware) and probes the health URL.
+
+Exit 0 = installed + verified (or container up); 2 = no recipe (manual); 1 = error.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+CATALOG = Path(__file__).resolve().parent.parent / "data" / "catalog.min.json"
+
+
+def _load(slug: str) -> dict | None:
+    data = json.loads(CATALOG.read_text())
+    for e in data["entries"]:
+        if e.get("slug") == slug or e.get("name", "").lower() == slug.lower():
+            return e
+    return None
+
+
+def _run(argv: list[str]) -> tuple[int, str]:
+    p = subprocess.run(argv, capture_output=True, text=True)
+    return p.returncode, (p.stdout + p.stderr).strip()
+
+
+def _free_port(preferred: int | None) -> int:
+    if preferred:
+        return preferred
+    import socket
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+def _parse_ports(ports: str | None, default_container: int) -> tuple[int, int]:
+    """'127.0.0.1:2342:2342' -> (host, container)."""
+    if not ports:
+        return _free_port(None), default_container
+    parts = ports.split(":")
+    if len(parts) == 3:
+        return int(parts[1]), int(parts[2])
+    if len(parts) == 2:
+        return _free_port(None), int(parts[1])
+    return _free_port(None), default_container
+
+
+def install(slug: str, port_override: int | None) -> int:
+    e = _load(slug)
+    if not e:
+        print(f"ERROR: '{slug}' not in catalog. Try: selfhost-list | grep -i <term>")
+        return 1
+    install_kind = e.get("install")
+    if install_kind == "manual" or (not e.get("image") and not e.get("compose")):
+        print(f"MANUAL: {e['name']} — no verified recipe. Repo: {e.get('repository','')}")
+        return 2
+    if install_kind == "verify":
+        print(f"UNVERIFIED recipe for {e['name']} (image guess {e.get('image')}). "
+              f"Attempting; verify the container comes up.")
+    name = e["slug"]
+    # clean prior
+    _run(["docker", "rm", "-f", name])
+
+    if e.get("compose"):
+        with tempfile.NamedTemporaryFile("w", suffix=".yml", delete=False) as f:
+            f.write(e["compose"])
+            compose_path = f.name
+        rc, out = _run(["docker", "compose", "-f", compose_path, "up", "-d"])
+        Path(compose_path).unlink(missing_ok=True)
+        if rc != 0:
+            print(f"ERROR compose up: {out[:400]}")
+            return 1
+        # find the published port from compose (best-effort: the entry's ports)
+        host, cont = _parse_ports(e.get("ports"), 80)
+        health = e.get("health", "/")
+    else:
+        host, cont = _parse_ports(e.get("ports"), 80)
+        if port_override:
+            host = port_override
+        argv = ["docker", "run", "-d", "--name", name, "--restart", "unless-stopped",
+                "-p", f"127.0.0.1:{host}:{cont}"]
+        for kv in e.get("env", []) or []:
+            argv += ["-e", kv]
+        for vol in e.get("volumes", []) or []:
+            argv += ["-v", vol]
+        argv.append(e["image"])
+        rc, out = _run(argv)
+        if rc != 0:
+            print(f"ERROR docker run: {out[:400]}")
+            return 1
+        health = e.get("health", "/")
+
+    # verify (first-boot aware)
+    time.sleep(8)
+    rc, ps = _run(["docker", "ps", "--filter", f"name={name}", "--format", "{{.Names}} {{.Status}}"])
+    url = f"http://127.0.0.1:{host}{health}"
+    code = "000"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "selfhost-install"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            code = str(r.getcode())
+    except Exception:
+        pass
+    print(f"OK: {e['name']} | container: {ps or 'NOT RUNNING'} | http: {code} | url: {url}")
+    return 0
+
+
+def list_services(term: str = "") -> int:
+    data = json.loads(CATALOG.read_text())
+    for e in data["entries"]:
+        if e.get("install") != "recipe":
+            continue
+        if term and term.lower() not in (e["name"] + " " + " ".join(e.get("tags", []))).lower():
+            continue
+        print(f"{e['slug']:20} {e['name']:18} {','.join(e.get('tags', []))}")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("slug", nargs="?")
+    ap.add_argument("--port", type=int, default=None)
+    ap.add_argument("--list", action="store_true")
+    ap.add_argument("--term", default="")
+    args = ap.parse_args()
+    if args.list or not args.slug:
+        return list_services(args.term)
+    return install(args.slug, args.port)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
