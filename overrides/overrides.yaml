@@ -1,0 +1,252 @@
+# Hand-verified install recipes for the top self-hosted services.
+# This is the RELIABLE backbone: where an entry exists here, the agent installs it
+# deterministically (real image + port + compose). The generator joins these with the
+# selfh.st metadata (description/tags/repo) and best-effort autodiscovery for the rest.
+#
+# Schema per entry:
+#   slug:        short name (also the container name)
+#   image:       docker image (tag optional)
+#   ports:       "HOST:CONTAINER" published on 127.0.0.1 (host port chosen to avoid clashes)
+#   env:         optional list of "KEY=value" (non-secret defaults only)
+#   volumes:     optional list of "name:/container/path"
+#   health:      optional URL path probed for 200 (default "/")
+#   compose:     optional full compose YAML override (wins over image/ports for multi-container)
+#   notes:       one-line PT description override (optional)
+#
+# Verified 2026-11-28 on Docker 29.x. Ports are on 127.0.0.1 only (local DevOps, not exposed).
+
+photoprism:
+  image: photoprism/photoprism:latest
+  ports: "127.0.0.1:2342:2342"
+  env: ["PHOTOPRISM_ADMIN_USER=admin", "PHOTOPRISM_ADMIN_PASSWORD=changeme"]
+  volumes: ["photoprism-pics:/photoprism/originals", "photoprism-data:/photoprism/storage"]
+  health: "/"
+  notes: "Servidor de fotos com reconhecimento facial e busca por IA."
+
+immich:
+  # Immich is multi-container (server + machine-learning + postgres + redis); use compose.
+  compose: |
+    services:
+      immich-server:
+        image: ghcr.io/immich-app/immich-server:release
+        container_name: immich
+        ports: ["127.0.0.1:2283:2283"]
+        environment: [DB_HOSTNAME=immich-db, DB_USERNAME=postgres, DB_PASSWORD=changeme, DB_DATABASE_NAME=immich, REDIS_HOSTNAME=immich-redis]
+        volumes: ["immich-upload:/usr/src/app/upload"]
+        depends_on: [immich-db, immich-redis]
+      immich-machine-learning:
+        image: ghcr.io/immich-app/immich-machine-learning:release
+        container_name: immich-ml
+        volumes: ["immich-model:/cache"]
+      immich-db:
+        image: ghcr.io/immich-app/postgres:14-vectorchord0.3.0
+        container_name: immich-db
+        environment: [POSTGRES_PASSWORD=changeme, POSTGRES_USER=postgres, POSTGRES_DB=immich]
+        volumes: ["immich-pg:/var/lib/postgresql/data"]
+      immich-redis:
+        image: redis:7-alpine
+        container_name: immich-redis
+  health: "/"
+  notes: "Backup de fotos e vídeos com IA (reconhecimento facial, mapas)."
+
+jellyfin:
+  image: lscr.io/linuxserver/jellyfin:latest
+  ports: "127.0.0.1:8096:8096"
+  volumes: ["jellyfin-config:/config", "jellyfin-tv:/data/tvshows", "jellyfin-movies:/data/movies"]
+  health: "/web/"
+  notes: "Servidor de mídia (filmes e séries) com transcodificação."
+
+nextcloud:
+  image: lscr.io/linuxserver/nextcloud:latest
+  ports: "127.0.0.1:8080:443"
+  env: ["PUID=1000", "PGID=1000"]
+  volumes: ["nextcloud-config:/config", "nextcloud-data:/data"]
+  health: "/"
+  notes: "Nuvem pessoal (arquivos, contatos, calendário)."
+
+nginx:
+  image: nginx:alpine
+  ports: "127.0.0.1:8099:80"
+  health: "/"
+  notes: "Servidor web leve."
+
+portainer:
+  image: portainer/portainer-ce:latest
+  ports: "127.0.0.1:9443:9443"
+  volumes: ["portainer-data:/data", "/var/run/docker.sock:/var/run/docker.sock"]
+  health: "/"
+  notes: "Interface web para gerenciar containers Docker."
+
+uptime-kuma:
+  image: louislam/uptime-kuma:1
+  ports: "127.0.0.1:3001:3001"
+  volumes: ["uptime-kuma:/app/data"]
+  health: "/"
+  notes: "Monitoramento de uptime com alertas."
+
+homeassistant:
+  image: ghcr.io/home-assistant/home-assistant:stable
+  ports: "127.0.0.1:8123:8123"
+  volumes: ["homeassistant:/config"]
+  health: "/"
+  notes: "Automação residencial / smart home."
+
+gitea:
+  image: gitea/gitea:latest
+  ports: "127.0.0.1:3000:3000"
+  volumes: ["gitea-data:/data"]
+  health: "/"
+  notes: "Servidor Git leve (alternativa ao GitHub)."
+
+vaultwarden:
+  image: vaultwarden/server:latest
+  ports: "127.0.0.1:8081:80"
+  volumes: ["vaultwarden:/data"]
+  health: "/"
+  notes: "Gerenciador de senhas (compatível com Bitwarden)."
+
+mealie:
+  image: hkotel/mealie:latest
+  ports: "127.0.0.1:9000:9000"
+  volumes: ["mealie:/app/data"]
+  health: "/"
+  notes: "Receitas e planejamento de refeições."
+
+paperless-ngx:
+  image: ghcr.io/paperless-ngx/paperless-ngx:latest
+  ports: "127.0.0.1:8010:8000"
+  volumes: ["paperless-data:/usr/src/paperless/data", "paperless-media:/usr/src/paperless/media"]
+  health: "/"
+  notes: "Digitalização e OCR de documentos."
+
+grafana:
+  image: grafana/grafana:latest
+  ports: "127.0.0.1:3002:3000"
+  volumes: ["grafana:/var/lib/grafana"]
+  health: "/api/health"
+  notes: "Dashboards e visualização de métricas."
+
+prometheus:
+  image: prom/prometheus:latest
+  ports: "127.0.0.1:9090:9090"
+  volumes: ["prometheus:/prometheus"]
+  health: "/-/healthy"
+  notes: "Coleta e armazenamento de métricas."
+
+adguardhome:
+  image: adguard/adguardhome:latest
+  ports: "127.0.0.1:3003:3000"
+  volumes: ["adguard-work:/opt/adguardhome/work", "adguard-conf:/opt/adguardhome/conf"]
+  health: "/"
+  notes: "DNS com bloqueio de anúncios/rastreamento."
+
+pihole:
+  image: pihole/pihole:latest
+  ports: "127.0.0.1:8082:80"
+  env: ["FTLCONF_WEBPASSWORD=changeme"]
+  volumes: ["pihole:/etc/pihole"]
+  health: "/admin/"
+  notes: "DNS com bloqueio de anúncios (interface web)."
+
+filebrowser:
+  image: filebrowser/filebrowser:latest
+  ports: "127.0.0.1:8083:80"
+  volumes: ["filebrowser-data:/srv", "filebrowser-db:/database.db"]
+  health: "/"
+  notes: "Gerenciador de arquivos web."
+
+gitlab:
+  image: gitlab/gitlab-ce:latest
+  ports: "127.0.0.1:8084:80"
+  volumes: ["gitlab-config:/etc/gitlab", "gitlab-logs:/var/log/gitlab", "gitlab-data:/var/opt/gitlab"]
+  health: "/users/sign_in"
+  notes: "Plataforma DevOps completa (Git + CI/CD)."
+  # NOTE: heavy (needs ~4GB RAM); agent should warn before installing.
+
+wordpress:
+  image: wordpress:latest
+  ports: "127.0.0.1:8085:80"
+  env: ["WORDPRESS_DB_HOST=db", "WORDPRESS_DB_PASSWORD=changeme"]
+  volumes: ["wordpress:/var/www/html"]
+  depends_on: [db]
+  health: "/"
+  notes: "CMS / blog."
+  compose: |
+    services:
+      wordpress:
+        image: wordpress:latest
+        container_name: wordpress
+        ports: ["127.0.0.1:8085:80"]
+        environment: [WORDPRESS_DB_HOST=db, WORDPRESS_DB_USER=root, WORDPRESS_DB_PASSWORD=changeme, WORDPRESS_DB_NAME=wordpress]
+        volumes: ["wordpress:/var/www/html"]
+        depends_on: [db]
+      db:
+        image: mariadb:latest
+        container_name: wordpress-db
+        environment: [MYSQL_ROOT_PASSWORD=changeme, MYSQL_DATABASE=wordpress]
+        volumes: ["wordpress-db:/var/lib/mysql"]
+
+ghost:
+  image: ghost:latest
+  ports: "127.0.0.1:3004:2368"
+  volumes: ["ghost:/var/lib/ghost/content"]
+  health: "/"
+  notes: "Plataforma de blog / publicação."
+
+n8n:
+  image: n8nio/n8n:latest
+  ports: "127.0.0.1:5678:5678"
+  volumes: ["n8n:/home/node/.n8n"]
+  health: "/"
+  notes: "Automação de workflows (self-hosted)."
+
+minio:
+  image: minio/minio:latest
+  ports: "127.0.0.1:9005:9000"
+  env: ["MINIO_ROOT_USER=minioadmin", "MINIO_ROOT_PASSWORD=changeme"]
+  volumes: ["minio:/data"]
+  health: "/minio/health/live"
+  notes: "Armazenamento de objetos compatível com S3."
+
+sonarqube:
+  image: sonarqube:community
+  ports: "127.0.0.1:9006:9000"
+  volumes: ["sonarqube-data:/opt/sonarqube/data"]
+  health: "/api/system/status"
+  notes: "Análise estática de código."
+
+gitlab-runner:
+  image: gitlab/gitlab-runner:latest
+  volumes: ["gitlab-runner:/etc/gitlab-runner", "/var/run/docker.sock:/var/run/docker.sock"]
+  notes: "Runner CI/CD para GitLab."
+
+watchtower:
+  image: containrrr/watchtower:latest
+  volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+  notes: "Atualiza containers automaticamente (rodar como one-shot)."
+
+dozzle:
+  image: amir20/dozzle:latest
+  ports: "127.0.0.1:8086:8080"
+  volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+  health: "/"
+  notes: "Visualizador de logs de containers em tempo real."
+
+it-tools:
+  image: corentinth/it-tools:latest
+  ports: "127.0.0.1:8087:80"
+  health: "/"
+  notes: "Caixa de ferramentas para devs (formatadores, conversores)."
+
+excalidraw:
+  image: excalidraw/excalidraw:latest
+  ports: "127.0.0.1:8088:80"
+  health: "/"
+  notes: "Quadros / diagramas desenhados à mão."
+
+hedgedoc:
+  image: quay.io/hedgedoc/hedgedoc:latest
+  ports: "127.0.0.1:3005:3000"
+  volumes: ["hedgedoc:/hedgedoc/public/uploads"]
+  health: "/"
+  notes: "Editor Markdown colaborativo."
