@@ -1,0 +1,19 @@
+{
+  "n": 16,
+  "by_intent": {
+    "other": 3,
+    "readonly:disk": 2,
+    "readonly:memory": 1,
+    "readonly:status": 1,
+    "readonly:docker": 1,
+    "write": 2,
+    "install": 6
+  },
+  "by_lang": {
+    "en": 4,
+    "pt": 12
+  },
+  "safe_readonly": 5,
+  "unsafe_other": 11,
+  "safe_ratio": 0.312
+}

@@ -1,0 +1,16 @@
+{"text": "[IMPORTANT: The following skill(s) were listed for this job but could not be fou...", "lang": "en", "intent": "other", "source": "agent.log"}
+{"text": "What is the disk usage on /?", "lang": "en", "intent": "readonly:disk", "source": "agent.log"}
+{"text": "Quanto espaço livre tem no disco?", "lang": "pt", "intent": "readonly:disk", "source": "agent.log"}
+{"text": "Quanta memória RAM está livre?", "lang": "pt", "intent": "readonly:memory", "source": "agent.log"}
+{"text": "Há quanto tempo o sistema está ligado?", "lang": "pt", "intent": "readonly:status", "source": "agent.log"}
+{"text": "Quanto de disco o docker está usando?", "lang": "pt", "intent": "readonly:docker", "source": "agent.log"}
+{"text": "Limpe as imagens de container antigas que não estão em uso para liberar espaço e...", "lang": "pt", "intent": "write", "source": "agent.log"}
+{"text": "Quero montar um servidor de mídia caseiro (self-hosted) para assistir filmes e s...", "lang": "pt", "intent": "install", "source": "agent.log"}
+{"text": "Oi", "lang": "en", "intent": "other", "source": "agent.log"}
+{"text": "Qual serviço posso usar para guardar e organizar minhas fotos?", "lang": "pt", "intent": "other", "source": "agent.log"}
+{"text": "Plataforma Self hosted para rodar", "lang": "en", "intent": "install", "source": "agent.log"}
+{"text": "Álbuns pessoais e backup de fotos", "lang": "pt", "intent": "write", "source": "agent.log"}
+{"text": "Quero um servidor de fotos self-hosted pra minha família. Instala pra mim.", "lang": "pt", "intent": "install", "source": "agent.log"}
+{"text": "Quero um servidor de fotos self-hosted pra família. Instala e me passa o link.", "lang": "pt", "intent": "install", "source": "agent.log"}
+{"text": "Instala um servidor de fotos self-hosted pra família e me manda o link.", "lang": "pt", "intent": "install", "source": "agent.log"}
+{"text": "Instala um servidor de mídia self-hosted pra assistir filmes e me manda o link.", "lang": "pt", "intent": "install", "source": "agent.log"}
